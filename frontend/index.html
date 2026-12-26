@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie 🧞</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { background: #f8fafc; color: #0f172a; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Clean Light Header */
+    header {
+      background: #ffffff; padding: 12px 24px; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-shrink: 0; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); z-index: 10;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    header h1 { font-size: 1.25rem; font-weight: 800; color: #ea580c; letter-spacing: -0.3px; }
+    .loc-bar {
+      display: flex; align-items: center; gap: 6px; background: #f1f5f9;
+      padding: 4px 8px; border-radius: 10px; border: 1px solid #e2e8f0;
+    }
+    .loc-btn {
+      background: #ea580c; color: #fff; border: none; padding: 5px 10px;
+      border-radius: 7px; font-size: 0.76rem; cursor: pointer; font-weight: 600;
+    }
+    .loc-btn:hover { background: #c2410c; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status { font-size: 0.82rem; color: #475569; font-weight: 600; padding: 0 4px; }
+    select, .toggle-btn, .logout-btn, .cart-toggle-btn, .group-btn {
+      background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; padding: 6px 10px;
+      border-radius: 8px; font-size: 0.8rem; cursor: pointer; outline: none; font-weight: 600;
+    }
+    .toggle-btn.active { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .group-btn { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+    .group-btn:hover, .group-btn.active { background: #4f46e5; color: #ffffff; border-color: #4f46e5; }
+    .cart-toggle-btn { background: #fff7ed; color: #c2410c; border-color: #fdba74; }
+    .cart-toggle-btn:hover { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+    .logout-btn { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .logout-btn:hover { background: #fecaca; }
+
+    /* Main Split Layout */
+    .main-layout { flex: 1; display: flex; overflow: hidden; width: 100%; max-width: 1280px; margin: 0 auto; }
+    .chat-section { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #f8fafc; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Chat Bubbles */
+    .msg {
+      padding: 13px 16px; border-radius: 16px; max-width: 82%; line-height: 1.55;
+      white-space: pre-wrap; font-size: 0.94rem;
+    }
+    .user {
+      background: #ea580c; color: #ffffff; align-self: flex-end;
+      border-bottom-right-radius: 4px; box-shadow: 0 2px 6px rgba(234, 88, 12, 0.2);
+    }
+    .bot {
+      background: #ffffff; color: #1e293b; align-self: flex-start;
+      border-bottom-left-radius: 4px; border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Visible Tool-Call Trace (G1) */
+    .tool-trace {
+      margin-top: 8px; padding-top: 7px; border-top: 1px dashed #e2e8f0;
+      display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    }
+    .tool-pill {
+      font-size: 0.7rem; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;
+      padding: 2px 7px; border-radius: 6px; font-family: ui-monospace, monospace; font-weight: 600;
+    }
+
+    /* Dish Card inside Chat with Thumbnail */
+    .chat-dish-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 8px 10px; margin: 7px 0; transition: border-color 0.15s;
+    }
+    .chat-dish-row:hover { border-color: #fdba74; background: #fff7ed; }
+    .dish-thumb {
+      width: 42px; height: 42px; border-radius: 8px; object-fit: cover;
+      flex-shrink: 0; border: 1px solid #e2e8f0; background: #e2e8f0;
+    }
+    .chat-dish-text { flex: 1; font-size: 0.89rem; color: #0f172a; font-weight: 500; }
+    .mini-add {
+      background: #ffffff; color: #16a34a; border: 1.5px solid #16a34a;
+      border-radius: 8px; padding: 5px 12px; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; flex-shrink: 0; transition: all 0.15s;
+    }
+    .mini-add:hover { background: #16a34a; color: #ffffff; }
+    .mini-add:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Quick Suggestion Pills */
+    .quick-pills {
+      padding: 10px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    }
+    .pill {
+      background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; padding: 6px 13px;
+      border-radius: 999px; font-size: 0.79rem; font-weight: 500; cursor: pointer; transition: all 0.15s;
+    }
+    .pill:hover { border-color: #ea580c; color: #ea580c; background: #fff7ed; }
+    .pill.featured {
+      background: #fff7ed; border-color: #fdba74; color: #c2410c; font-weight: 600;
+    }
+    .pill.featured:hover { background: #ea580c; color: #ffffff; border-color: #ea580c; }
+
+    /* Input Bar */
+    .input-area { background: #ffffff; padding: 12px 24px 16px 24px; display: flex; gap: 10px; }
+    .input-wrap { display: flex; gap: 10px; width: 100%; }
+    input[type="text"], input[type="email"], input[type="password"] {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #ffffff; color: #0f172a; font-size: 0.92rem; outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: #ea580c; }
+    .input-wrap input[type="text"] { flex: 1; background: #f8fafc; }
+    .input-wrap input[type="text"]:focus { background: #ffffff; }
+    button {
+      background: #ea580c; color: #fff; border: none; padding: 10px 18px;
+      border-radius: 10px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    button:hover { background: #c2410c; }
+    .mic-btn { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; font-size: 1.1rem; padding: 10px 14px; }
+    .mic-btn:hover { background: #e2e8f0; }
+    .mic-btn.listening { background: #dc2626; color: #fff; border-color: #dc2626; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Right: Collapsible Live Cart Panel */
+    .cart-panel {
+      width: 390px; background: #ffffff; border-left: 1px solid #e2e8f0;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .cart-panel.minimized { display: none; }
+    .cart-header {
+      padding: 14px 18px; border-bottom: 1px solid #f1f5f9;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .cart-header h2 { font-size: 1rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+    .cart-header h2 span { color: #ea580c; }
+    .cart-header-actions { display: flex; align-items: center; gap: 6px; }
+    .refresh-btn, .min-btn {
+      background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;
+      padding: 5px 10px; border-radius: 7px; font-size: 0.76rem; cursor: pointer; font-weight: 600;
+    }
+    .refresh-btn:hover, .min-btn:hover { background: #f1f5f9; color: #0f172a; }
+
+    /* Group Banner & Bill Split Card */
+    .group-banner {
+      background: #eef2ff; border-bottom: 1px solid #c7d2fe; padding: 10px 16px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: #312e81;
+    }
+    .group-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .group-actions { display: flex; gap: 6px; }
+    .copy-link-btn {
+      background: #4f46e5; color: #fff; border: none; padding: 4px 9px;
+      border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
+    .leave-group-btn {
+      background: #e0e7ff; color: #3730a3; border: none; padding: 4px 8px;
+      border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
+    .split-box {
+      background: #ffffff; border: 1px solid #c7d2fe; border-radius: 10px;
+      padding: 10px 12px; margin-top: 4px;
+    }
+    .split-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+    .split-tab {
+      flex: 1; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;
+      padding: 5px 8px; border-radius: 7px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .split-tab.active { background: #4f46e5; color: #ffffff; border-color: #4f46e5; }
+    .split-row {
+      display: flex; justify-content: space-between; font-size: 0.8rem;
+      padding: 3px 0; color: #1e293b; border-bottom: 1px dashed #f1f5f9;
+    }
+    .split-row:last-child { border-bottom: none; }
+    .added-by-tag {
+      display: inline-block; font-size: 0.69rem; background: #eef2ff; color: #4338ca;
+      padding: 1px 6px; border-radius: 5px; font-weight: 600; margin-top: 3px;
+    }
+
+    .cart-body {
+      flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
+      background: #f8fafc;
+    }
+    .cart-empty { color: #64748b; font-size: 0.88rem; text-align: center; margin-top: 36px; line-height: 1.6; }
+    .cart-rest {
+      font-size: 0.82rem; color: #475569; background: #ffffff; padding: 9px 12px;
+      border-radius: 10px; border: 1px solid #e2e8f0; font-weight: 600;
+    }
+    .cart-item {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .cart-item-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .cart-item-name { font-size: 0.86rem; font-weight: 600; color: #0f172a; }
+    .cart-item-meta { font-size: 0.74rem; color: #64748b; margin-top: 2px; }
+    .cart-item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .cart-item-price { font-size: 0.88rem; font-weight: 700; color: #0f172a; white-space: nowrap; }
+    .qty-stepper {
+      display: flex; align-items: center; gap: 6px; background: #fff7ed;
+      padding: 2px 6px; border-radius: 7px; border: 1px solid #fed7aa;
+    }
+    .qty-btn {
+      background: transparent; color: #ea580c; border: none; width: 22px; height: 22px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .qty-btn:hover { background: #ffedd5; border-radius: 4px; }
+    .qty-val { font-size: 0.82rem; font-weight: 700; color: #c2410c; min-width: 14px; text-align: center; }
+
+    /* Order Preview & 5-Step Live Stepper */
+    .order-box {
+      background: #fff7ed; border: 1px solid #fdba74; border-radius: 12px;
+      padding: 12px 14px; font-size: 0.82rem; line-height: 1.5; color: #334155;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .order-box.success { border-color: #86efac; background: #f0fdf4; color: #166534; }
+    .order-box-title { font-weight: 700; font-size: 0.88rem; color: #c2410c; }
+    .order-box.success .order-box-title { color: #15803d; }
+    .stepper { display: flex; justify-content: space-between; gap: 4px; margin-top: 4px; }
+    .step { flex: 1; text-align: center; font-size: 0.64rem; padding: 5px 2px; border-radius: 6px; background: #e2e8f0; color: #64748b; font-weight: 600; }
+    .step.done { background: #16a34a; color: #ffffff; }
+    .order-actions { display: flex; gap: 8px; margin-top: 4px; }
+    .confirm-btn { flex: 1; background: #16a34a; color: #fff; padding: 9px; border-radius: 8px; font-weight: 600; }
+    .confirm-btn:hover { background: #15803d; }
+    .cancel-btn { background: #e2e8f0; color: #334155; padding: 9px 12px; border-radius: 8px; }
+    .cancel-btn:hover { background: #cbd5e1; }
+
+    .cart-footer {
+      padding: 14px 18px; border-top: 1px solid #e2e8f0; background: #ffffff;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .cart-field label { font-size: 0.74rem; color: #64748b; font-weight: 600; display: block; margin-bottom: 3px; }
+    .cart-field input, .cart-field select {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #f8fafc; color: #0f172a; font-size: 0.82rem;
+    }
+    .cart-row { display: flex; justify-content: space-between; font-size: 0.86rem; color: #475569; }
+    .cart-total { font-size: 1rem; font-weight: 800; color: #0f172a; border-top: 1px solid #f1f5f9; padding-top: 8px; }
+    .preview-btn { width: 100%; background: #ea580c; color: #fff; border: none; padding: 11px; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 2px; }
+
+    /* Clean Light Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 26px;
+      width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
+    }
+    .modal h2 { color: #ea580c; font-size: 1.35rem; font-weight: 800; }
+    .modal p { font-size: 0.82rem; color: #64748b; line-height: 1.45; }
+    .modal label { font-size: 0.78rem; color: #475569; font-weight: 600; display: block; margin-bottom: 4px; }
+    .modal input { width: 100%; }
+    .demo-btn { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; width: 100%; }
+    .demo-btn:hover { background: #e2e8f0; }
+    .err-text { color: #dc2626; font-size: 0.82rem; min-height: 18px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 768px) {
+      .main-layout { flex-direction: column; }
+      .cart-panel { width: 100%; max-height: 360px; border-left: none; border-top: 1px solid #e2e8f0; }
+    }
+  </style>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <!-- Sign Up / Login Modal -->
+  <div id="authModal" class="modal-bg">
+    <div class="modal">
+      <h2>Twiggy Genie 🧞</h2>
+      <p>Sign in to start ordering. Tell Genie your diet, allergies & budget directly in chat!</p>
+      <div>
+        <label>Name</label>
+        <input type="text" id="authName" value="Himanshu" placeholder="Your name" />
+      </div>
+      <div>
+        <label>Email</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" />
+      </div>
+      <div>
+        <label>Password</label>
+        <input type="password" id="authPass" placeholder="••••••••" />
+      </div>
+      <div class="err-text" id="authError"></div>
+      <button onclick="handleAuth()">Sign Up / Continue</button>
+      <button class="demo-btn" onclick="quickDemoLogin()">⚡ Quick Demo Login</button>
+    </div>
+  </div>
+
+  <!-- Friend Join Group Modal (when opening ?group=GRPxxxx link) -->
+  <div id="groupJoinModal" class="modal-bg hidden">
+    <div class="modal">
+      <h2>👥 Join Group Order</h2>
+      <p id="groupJoinDesc">You're invited to add dishes to a shared Twiggy Genie cart! Enter your name to join.</p>
+      <div>
+        <label>Your Name</label>
+        <input type="text" id="guestNameInput" placeholder="e.g. Rahul" />
+      </div>
+      <button onclick="confirmJoinGroup()">Join & Add Items</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-left">
+      <h1>Twiggy Genie 🧞</h1>
+      <div class="loc-bar">
+        <button class="loc-btn" id="autoLocBtn" onclick="autoLocateCity()">📍 Auto-Locate</button>
+        <select id="citySelect" onchange="changeCityManual()" title="Select City Manually">
+          <option value="Bengaluru">Bengaluru</option>
+          <option value="Delhi">Delhi</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Pune">Pune</option>
+          <option value="Chennai">Chennai</option>
+        </select>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="groupBtn" class="group-btn" onclick="startOrToggleGroup()">👥 Group Order</button>
+      <select id="langSelect" title="Mic Language">
+        <option value="en-IN">🌐 English / Hinglish</option>
+        <option value="hi-IN">🇮🇳 हिन्दी (Hindi)</option>
+      </select>
+      <button id="voiceToggle" class="toggle-btn active" onclick="toggleVoice()">🔊 Voice ON</button>
+      <button id="cartToggleBtn" class="cart-toggle-btn" onclick="toggleCartPanel()">🛒 Cart <span id="headerCartCount">(0)</span></button>
+      <div class="status" id="status">Not logged in</div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Left: Chat Section -->
+    <div class="chat-section">
+      <div class="chat-box" id="chatBox">
+        <div class="msg bot">Hi! I'm Twiggy Genie 🧞. Tell me what you're craving, your diet (Veg / Non-Veg / Jain), any allergies, and your budget — or tap "🔥 Most Ordered" below!</div>
+      </div>
+
+      <div class="quick-pills">
+        <button class="pill featured" onclick="sendQuick('Show me the most ordered and top-rated recommended dishes right now with prices and dish IDs')">🔥 Most Ordered / Recommended</button>
+        <button class="pill" onclick="sendQuick('What do you suggest based on the current weather and time?')">🌧️ Weather Specials</button>
+        <button class="pill" onclick="sendQuick('Repeat my usual / last order')">🔁 Repeat My Usual</button>
+        <button class="pill" onclick="sendQuick('Show me veg options under ₹300 with dish IDs')">🥗 Veg Under ₹300</button>
+      </div>
+
+      <div class="input-area">
+        <div class="input-wrap">
+          <button id="micBtn" class="mic-btn" onclick="startListening()" title="Speak to order">🎤</button>
+          <input type="text" id="msgInput" placeholder="Speak or type in English / Hinglish / हिन्दी..." />
+          <button id="sendBtn" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Collapsible Live Cart Panel -->
+    <aside class="cart-panel" id="cartPanel">
+      <div class="cart-header">
+        <h2 id="cartTitle">🛒 Live Cart <span id="cartCount">(0)</span></h2>
+        <div class="cart-header-actions">
+          <button class="refresh-btn" onclick="refreshActiveCart()">↻</button>
+          <button class="min-btn" onclick="toggleCartPanel()" title="Minimize Cart">✕</button>
+        </div>
+      </div>
+
+      <!-- Group Order Live Banner -->
+      <div id="groupBanner" class="group-banner hidden">
+        <div class="group-banner-top">
+          <strong id="groupCodeLabel">👥 Group #GRP</strong>
+          <div class="group-actions">
+            <button class="copy-link-btn" id="copyLinkBtn" onclick="copyGroupLink()">📋 Copy Link</button>
+            <button class="leave-group-btn" onclick="leaveGroupMode()">✕ Exit</button>
+          </div>
+        </div>
+        <div id="groupMembersLabel" style="font-size: 0.74rem; color: #4338ca;">Members: —</div>
+      </div>
+
+      <div class="cart-body" id="cartBody">
+        <div class="cart-empty">Your cart is empty.<br/>Tap <strong>+ Add</strong> on any dish in chat!</div>
+      </div>
+
+      <div id="orderStatusWrap" style="padding: 10px 18px 0 18px; background: #f8fafc;" class="hidden"></div>
+
+      <div class="cart-footer">
+        <div class="cart-field">
+          <label>📍 Delivery Address</label>
+          <input type="text" id="deliveryAddress" value="Indiranagar, 100 Feet Road, Bengaluru" placeholder="Enter delivery address" />
+        </div>
+        <div class="cart-field">
+          <label>💳 Payment Mode (Razorpay Test / COD)</label>
+          <select id="paymentMode">
+            <option value="UPI (Razorpay Test)">UPI / Card (Razorpay Test)</option>
+            <option value="Cash on Delivery (COD)">Cash on Delivery (COD)</option>
+          </select>
+        </div>
+        <div class="cart-row">
+          <span>Delivery ETA</span>
+          <span id="cartEta">—</span>
+        </div>
+        <div class="cart-row cart-total">
+          <span>Total</span>
+          <span id="cartTotal">₹0</span>
+        </div>
+        <button id="previewBtn" class="preview-btn" onclick="triggerPreview()" disabled>Preview Order</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // Change this to your live Render backend URL when deploying to Vercel
+    const API_BASE = "http://localhost:8000";
+    let bearerToken = localStorage.getItem("twiggy_token") || "";
+    let userLabel = localStorage.getItem("twiggy_user_label") || "";
+    let voiceEnabled = true;
+    let lastCartData = { items: [], total: 0 };
+
+    // Group Order State
+    let activeGroupCode = "";
+    let groupMemberName = userLabel || "Guest";
+    let splitMode = "equal"; // "equal" or "item"
+    let groupPollTimer = null;
+    let lastGroupData = null;
+
+    const ORDER_STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+
+    // Instant HD Food Thumbnail Mapper (Zero API cost)
+    function getDishThumb(name) {
+      const n = String(name || "").toLowerCase();
+      if (n.includes("biryani") || n.includes("pulao")) return "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=120&q=80";
+      if (n.includes("dosa") || n.includes("uttapam")) return "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=120&q=80";
+      if (n.includes("idli") || n.includes("vada")) return "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=120&q=80";
+      if (n.includes("paneer") || n.includes("tikka") || n.includes("curry") || n.includes("dal") || n.includes("masala")) return "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=120&q=80";
+      if (n.includes("pizza")) return "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=120&q=80";
+      if (n.includes("burger") || n.includes("sandwich")) return "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=120&q=80";
+      if (n.includes("noodle") || n.includes("momos") || n.includes("manchurian") || n.includes("fried rice")) return "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=120&q=80";
+      if (n.includes("cake") || n.includes("gulab") || n.includes("ice cream") || n.includes("brownie") || n.includes("sweet") || n.includes("kheer")) return "https://images.unsplash.com/photo-1551024601-bec78aea704b?w=120&q=80";
+      if (n.includes("chai") || n.includes("coffee") || n.includes("lassi") || n.includes("shake") || n.includes("juice")) return "https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=120&q=80";
+      if (n.includes("thali") || n.includes("roti") || n.includes("naan") || n.includes("paratha")) return "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=120&q=80";
+      return "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=120&q=80";
+    }
+
+    function toggleCartPanel() {
+      document.getElementById("cartPanel").classList.toggle("minimized");
+    }
+
+    function refreshActiveCart() {
+      if (activeGroupCode) fetchGroupCart();
+      else fetchCart();
+    }
+
+    // ==================== GROUP ORDER LOGIC ====================
+    async function startOrToggleGroup() {
+      if (activeGroupCode) {
+        document.getElementById("cartPanel").classList.remove("minimized");
+        return;
+      }
+      if (!bearerToken) {
+        alert("Please sign in first to start a Group Order.");
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/group/create`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${bearerToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.detail || "Could not create group order.");
+          return;
+        }
+        groupMemberName = userLabel || "Host";
+        enterGroupMode(data.code, data);
+      } catch (e) {
+        alert("Backend se connect nahi ho paya.");
+      }
+    }
+
+    function enterGroupMode(code, initialData = null) {
+      activeGroupCode = code.toUpperCase();
+      document.getElementById("groupBtn").classList.add("active");
+      document.getElementById("groupBtn").textContent = `👥 ${activeGroupCode}`;
+      document.getElementById("groupBanner").classList.remove("hidden");
+      document.getElementById("groupCodeLabel").textContent = `👥 Group #${activeGroupCode}`;
+      document.getElementById("cartPanel").classList.remove("minimized");
+
+      if (initialData) renderGroupCart(initialData);
+      else fetchGroupCart();
+
+      if (groupPollTimer) clearInterval(groupPollTimer);
+      groupPollTimer = setInterval(fetchGroupCart, 4000);
+    }
+
+    function leaveGroupMode() {
+      activeGroupCode = "";
+      if (groupPollTimer) clearInterval(groupPollTimer);
+      document.getElementById("groupBtn").classList.remove("active");
+      document.getElementById("groupBtn").textContent = "👥 Group Order";
+      document.getElementById("groupBanner").classList.add("hidden");
+      document.getElementById("cartTitle").innerHTML = `🛒 Live Cart <span id="cartCount">(0)</span>`;
+      const url = new URL(window.location.href);
+      url.searchParams.delete("group");
+      window.history.replaceState({}, "", url.toString());
+      fetchCart();
+    }
+
+    function copyGroupLink() {
+      const link = `${window.location.origin}${window.location.pathname}?group=${activeGroupCode}`;
+      navigator.clipboard.writeText(link).then(() => {
+        const btn = document.getElementById("copyLinkBtn");
+        btn.textContent = "✓ Copied!";
+        setTimeout(() => { btn.textContent = "📋 Copy Link"; }, 1500);
+      });
+    }
+
+    function setSplitMode(mode) {
+      splitMode = mode;
+      if (lastGroupData) renderGroupCart(lastGroupData);
+    }
+
+    async function fetchGroupCart() {
+      if (!activeGroupCode) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/group/${activeGroupCode}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        lastGroupData = data;
+        renderGroupCart(data);
+      } catch (e) {}
+    }
+
+    function renderGroupCart(data) {
+      const body = document.getElementById("cartBody");
+      const totalEl = document.getElementById("cartTotal");
+      const etaEl = document.getElementById("cartEta");
+      const previewBtn = document.getElementById("previewBtn");
+      const headerCountEl = document.getElementById("headerCartCount");
+
+      const items = data.items || [];
+      const totalQty = items.reduce((s, it) => s + (it.quantity || 1), 0);
+      document.getElementById("cartTitle").innerHTML = `👥 Group Cart <span id="cartCount">(${totalQty})</span>`;
+      if (headerCountEl) headerCountEl.textContent = `(${totalQty})`;
+      document.getElementById("groupMembersLabel").textContent = `Members (${data.members.length}): ${data.members.join(", ")}`;
+
+      if (!items.length) {
+        body.innerHTML = `<div class="cart-empty">Group cart is empty!<br/>Share the link above or tap <strong>+ Add</strong> on any dish in chat.</div>`;
+        totalEl.textContent = "₹0";
+        etaEl.textContent = "—";
+        previewBtn.disabled = true;
+        previewBtn.textContent = "Sync & Preview Group Order";
+        return;
+      }
+
+      let html = "";
+      for (const it of items) {
+        const safeName = (it.dish_name || "").replace(/'/g, "");
+        const thumb = getDishThumb(it.dish_name);
+        const lineTotal = it.price * it.quantity;
+        html += `
+          <div class="cart-item">
+            <div class="cart-item-left">
+              <img class="dish-thumb" src="${thumb}" alt="" />
+              <div>
+                <div class="cart-item-name">${it.dish_name}</div>
+                <div class="cart-item-meta">₹${it.price} each</div>
+                <span class="added-by-tag">Added by ${it.added_by}</span>
+              </div>
+            </div>
+            <div class="cart-item-right">
+              <div class="cart-item-price">₹${lineTotal}</div>
+              <div class="qty-stepper">
+                <button class="qty-btn" onclick="cartQtyAction('remove', '${it.dish_id}', '${safeName}')">−</button>
+                <span class="qty-val">${it.quantity}</span>
+                <button class="qty-btn" onclick="cartQtyAction('add', '${it.dish_id}', '${safeName}')">+</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // Bill Split Card (Equal vs Item-wise)
+      const splitObj = splitMode === "equal" ? data.equal_split : data.item_split;
+      const splitRows = Object.entries(splitObj).map(([m, amt]) =>
+        `<div class="split-row"><span>👤 ${m}</span><strong>₹${amt}</strong></div>`
+      ).join("");
+
+      html += `
+        <div class="split-box">
+          <div style="font-size:0.78rem; font-weight:700; color:#312e81; margin-bottom:6px;">💸 Smart Bill Split</div>
+          <div class="split-tabs">
+            <button class="split-tab ${splitMode === "equal" ? "active" : ""}" onclick="setSplitMode('equal')">Equal Split</button>
+            <button class="split-tab ${splitMode === "item" ? "active" : ""}" onclick="setSplitMode('item')">Item-wise Split</button>
+          </div>
+          ${splitRows}
+        </div>`;
+
+      body.innerHTML = html;
+      totalEl.textContent = `₹${data.total}`;
+      etaEl.textContent = "30–40 mins";
+      previewBtn.disabled = false;
+      previewBtn.textContent = "Sync & Preview Group Order";
+    }
+
+    async function confirmJoinGroup() {
+      const name = document.getElementById("guestNameInput").value.trim() || "Friend";
+      const code = new URLSearchParams(window.location.search).get("group");
+      groupMemberName = name;
+
+      if (!bearerToken) {
+        try {
+          const rand = Math.floor(1000 + Math.random() * 9000);
+          const r = await fetch(`${API_BASE}/api/auth/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: `guest${rand}@twiggy.demo`,
+              password: "guest-password",
+              name,
+              city: "Bengaluru",
+              diet: "veg",
+              allergens: [],
+              budget: 1000
+            })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            bearerToken = d.bearer_token || d.token;
+            userLabel = name;
+            localStorage.setItem("twiggy_token", bearerToken);
+            localStorage.setItem("twiggy_user_label", userLabel);
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/group/${code}/join`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ member_name: name })
+        });
+        const data = await res.json();
+        document.getElementById("groupJoinModal").classList.add("hidden");
+        document.getElementById("authModal").classList.add("hidden");
+        document.getElementById("status").textContent = name;
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("group");
+        window.history.replaceState({}, "", cleanUrl.toString());
+        if (res.ok) enterGroupMode(code, data);
+      } catch (e) {
+        alert("Group join nahi ho paya.");
+      }
+    }
+
+    // ==================== STANDARD AUTH & CART ====================
+    function checkAuthUI() {
+      const urlGroup = new URLSearchParams(window.location.search).get("group");
+      const authModal = document.getElementById("authModal");
+      const joinModal = document.getElementById("groupJoinModal");
+      const statusEl = document.getElementById("status");
+
+      if (urlGroup && !activeGroupCode) {
+        authModal.classList.add("hidden");
+        document.getElementById("groupJoinDesc").textContent = `You're invited to Group #${urlGroup.toUpperCase()}! Enter your name to add dishes & split the bill.`;
+        if (userLabel) document.getElementById("guestNameInput").value = userLabel;
+        joinModal.classList.remove("hidden");
+        return;
+      }
+
+      if (bearerToken) {
+        authModal.classList.add("hidden");
+        statusEl.textContent = userLabel || "Connected";
+        groupMemberName = userLabel || "Host";
+        fetchCart();
+      } else {
+        authModal.classList.remove("hidden");
+        statusEl.textContent = "Not logged in";
+        renderCart({ items: [], total: 0 });
+      }
+    }
+
+    async function syncCityToBackend(city) {
+      if (!bearerToken) return;
+      try {
+        await fetch(`${API_BASE}/api/agent/preferences`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+          body: JSON.stringify({ city })
+        });
+      } catch (e) {}
+    }
+
+    function changeCityManual() {
+      const city = document.getElementById("citySelect").value;
+      document.getElementById("deliveryAddress").value = `Central Area, ${city}`;
+      syncCityToBackend(city);
+    }
+
+    function autoLocateCity() {
+      const btn = document.getElementById("autoLocBtn");
+      if (!navigator.geolocation) {
+        alert("Geolocation supported nahi hai. Manually city select karein.");
+        return;
+      }
+      btn.textContent = "⏳ Locating...";
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const { latitude, longitude } = pos.coords;
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+            const data = await res.json();
+            const rawCity = (data.address?.city || data.address?.town || data.address?.state_district || "Bengaluru").toLowerCase();
+            let matched = "Bengaluru";
+            if (rawCity.includes("delhi") || rawCity.includes("noida") || rawCity.includes("ghaziabad") || rawCity.includes("gurgaon")) matched = "Delhi";
+            else if (rawCity.includes("mumbai")) matched = "Mumbai";
+            else if (rawCity.includes("hyderabad")) matched = "Hyderabad";
+            else if (rawCity.includes("pune")) matched = "Pune";
+            else if (rawCity.includes("chennai")) matched = "Chennai";
+            document.getElementById("citySelect").value = matched;
+            document.getElementById("deliveryAddress").value = data.display_name ? data.display_name.split(",").slice(0, 3).join(",") : matched;
+            syncCityToBackend(matched);
+            btn.textContent = `📍 ${matched}`;
+          } catch (e) {
+            btn.textContent = "📍 Auto-Locate";
+          }
+        },
+        () => {
+          btn.textContent = "📍 Auto-Locate";
+          alert("Location permission denied. Dropdown se manually city select kar lein.");
+        }
+      );
+    }
+
+    async function fetchCart() {
+      if (!bearerToken || activeGroupCode) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/cart`, {
+          headers: { "Authorization": `Bearer ${bearerToken}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        lastCartData = data;
+        renderCart(data);
+      } catch (err) {}
+    }
+
+    function renderCart(data) {
+      const body = document.getElementById("cartBody");
+      const countEl = document.getElementById("cartCount");
+      const headerCountEl = document.getElementById("headerCartCount");
+      const totalEl = document.getElementById("cartTotal");
+      const etaEl = document.getElementById("cartEta");
+      const previewBtn = document.getElementById("previewBtn");
+
+      const items = data.items || [];
+      const totalQty = items.reduce((sum, it) => sum + (it.quantity || it.qty || 1), 0);
+      if (countEl) countEl.textContent = `(${totalQty})`;
+      if (headerCountEl) headerCountEl.textContent = `(${totalQty})`;
+      previewBtn.textContent = "Preview Order";
+
+      if (!items.length) {
+        body.innerHTML = `<div class="cart-empty">Your cart is empty.<br/>Tap <strong>+ Add</strong> on any dish in chat!</div>`;
+        totalEl.textContent = "₹0";
+        etaEl.textContent = "—";
+        previewBtn.disabled = true;
+        return;
+      }
+
+      let html = "";
+      const restName = data.restaurant_name || data.restaurant || "";
+      if (restName) html += `<div class="cart-rest">🍽️ ${restName}</div>`;
+
+      for (const it of items) {
+        const dishId = it.dish_id || it.id || "";
+        const name = it.dish_name || it.name || dishId || "Dish";
+        const safeName = name.replace(/'/g, "");
+        const qty = it.quantity || it.qty || 1;
+        const unitPrice = it.unit_price ?? it.price ?? 0;
+        const lineTotal = it.line_total ?? it.subtotal ?? (unitPrice * qty);
+        const isNonVeg = String(it.veg_type || "").toLowerCase().includes("non");
+        const dot = isNonVeg ? "🔴" : "🟢";
+        const thumb = getDishThumb(name);
+        html += `
+          <div class="cart-item">
+            <div class="cart-item-left">
+              <img class="dish-thumb" src="${thumb}" alt="" />
+              <div>
+                <div class="cart-item-name">${dot} ${name}</div>
+                <div class="cart-item-meta">${unitPrice ? `₹${unitPrice} each` : ""}</div>
+              </div>
+            </div>
+            <div class="cart-item-right">
+              <div class="cart-item-price">₹${lineTotal}</div>
+              <div class="qty-stepper">
+                <button class="qty-btn" title="Deduct 1" onclick="cartQtyAction('remove', '${dishId}', '${safeName}')">−</button>
+                <span class="qty-val">${qty}</span>
+                <button class="qty-btn" title="Add 1 more" onclick="cartQtyAction('add', '${dishId}', '${safeName}')">+</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      body.innerHTML = html;
+      const total = data.total ?? data.total_amount ?? data.subtotal ?? 0;
+      totalEl.textContent = `₹${total}`;
+      const eta = data.eta_minutes ?? data.delivery_eta_mins ?? data.delivery_eta ?? data.eta;
+      etaEl.textContent = eta ? `${eta} mins` : "25–35 mins";
+      previewBtn.disabled = false;
+    }
+
+    async function cartQtyAction(action, dishId, dishName, btnEl = null) {
+      const origText = btnEl ? btnEl.textContent : "";
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "..."; }
+
+      try {
+        let res;
+        if (activeGroupCode) {
+          res = await fetch(`${API_BASE}/api/agent/group/${activeGroupCode}/item`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action,
+              dish_id: dishId || "",
+              dish_name: dishName || "",
+              member_name: groupMemberName || userLabel || "Guest",
+              quantity: 1
+            })
+          });
+        } else {
+          res = await fetch(`${API_BASE}/api/agent/cart/update`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+            body: JSON.stringify({
+              action,
+              dish_id: dishId || "",
+              dish_name: dishName || "",
+              quantity: 1
+            })
+          });
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.detail || "Cart mein add nahi ho paya");
+          if (btnEl) { btnEl.textContent = origText; btnEl.disabled = false; }
+          return;
+        }
+
+        if (activeGroupCode) {
+          lastGroupData = data;
+          renderGroupCart(data);
+        } else {
+          await fetchCart();
+        }
+
+        if (btnEl) {
+          btnEl.textContent = "✓ Added";
+          setTimeout(() => { btnEl.textContent = origText; btnEl.disabled = false; }, 700);
+        }
+      } catch (e) {
+        alert("Backend se connect nahi ho paya.");
+        if (btnEl) { btnEl.textContent = origText; btnEl.disabled = false; }
+      }
+    }
+
+    function renderBotContent(container, text, toolsUsed = []) {
+      container.innerHTML = "";
+      const lines = text.split("\n");
+      for (const line of lines) {
+        const isDishLine = /₹\s*\d+/.test(line) && (/^\s*(\d+\.|[-•])\s+/.test(line) || /\bD\d{3,5}\b/i.test(line));
+        if (isDishLine) {
+          const idMatch = line.match(/\b(D\d{3,5})\b/i);
+          const dishId = idMatch ? idMatch[1].toUpperCase() : "";
+          const cleanName = line
+            .replace(/^\s*\d+\.\s*/, "")
+            .replace(/\(D\d{3,5}\)/i, "")
+            .split(/[–—-]\s*₹/)[0]
+            .trim();
+
+          const row = document.createElement("div");
+          row.className = "chat-dish-row";
+
+          const img = document.createElement("img");
+          img.className = "dish-thumb";
+          img.src = getDishThumb(cleanName);
+          img.alt = "";
+
+          const txt = document.createElement("div");
+          txt.className = "chat-dish-text";
+          txt.textContent = line.trim();
+
+          const addBtn = document.createElement("button");
+          addBtn.className = "mini-add";
+          addBtn.textContent = "+ Add";
+          addBtn.title = activeGroupCode ? `Add to Group #${activeGroupCode}` : "Add to cart";
+          addBtn.onclick = () => cartQtyAction("add", dishId, cleanName, addBtn);
+
+          row.appendChild(img);
+          row.appendChild(txt);
+          row.appendChild(addBtn);
+          container.appendChild(row);
+        } else {
+          const p = document.createElement("div");
+          p.textContent = line;
+          if (!line.trim()) p.style.height = "6px";
+          container.appendChild(p);
+        }
+      }
+
+      if (toolsUsed && toolsUsed.length > 0) {
+        const trace = document.createElement("div");
+        trace.className = "tool-trace";
+        trace.innerHTML = `<span style="font-size:0.7rem;color:#64748b;font-weight:600;">🔧 Tools:</span>` +
+          toolsUsed.map(t => `<span class="tool-pill">${t}</span>`).join("");
+        container.appendChild(trace);
+      }
+    }
+
+    function renderStepper(currentStatus) {
+      const idx = ORDER_STEPS.indexOf(currentStatus);
+      const labels = ["Placed", "Accepted", "Preparing", "On Way", "Delivered"];
+      return `<div class="stepper">${labels.map((lbl, i) => `<div class="step ${i <= idx ? "done" : ""}">${lbl}</div>`).join("")}</div>`;
+    }
+
+    async function triggerPreview() {
+      const wrap = document.getElementById("orderStatusWrap");
+      const previewBtn = document.getElementById("previewBtn");
+      const addr = document.getElementById("deliveryAddress").value.trim() || "Default Address";
+      const pay = document.getElementById("paymentMode").value;
+
+      previewBtn.disabled = true;
+      wrap.classList.remove("hidden");
+      wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⏳ Preparing order preview...</div></div>`;
+
+      if (activeGroupCode) {
+        try {
+          const syncRes = await fetch(`${API_BASE}/api/agent/group/${activeGroupCode}/sync-to-cart`, {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${bearerToken}` }
+          });
+          const syncData = await syncRes.json();
+          if (!syncRes.ok) {
+            wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Group Sync Guardrail</div><div>${syncData.detail}</div></div>`;
+            previewBtn.disabled = false;
+            return;
+          }
+          lastCartData = syncData;
+        } catch (e) {
+          wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Sync Error</div><div>Could not sync group items.</div></div>`;
+          previewBtn.disabled = false;
+          return;
+        }
+      }
+
+      const total = activeGroupCode ? (lastGroupData?.total || 0) : (lastCartData.total ?? lastCartData.total_amount ?? lastCartData.subtotal ?? 0);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+          body: JSON.stringify({ message: `Preview my order for delivery to "${addr}" using ${pay}` })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Preview Failed</div><div>${data.detail || "Please try again"}</div></div>`;
+          previewBtn.disabled = false;
+          return;
+        }
+        wrap.innerHTML = `
+          <div class="order-box">
+            <div class="order-box-title">📋 Order Preview</div>
+            <div><strong>Address:</strong> ${addr}</div>
+            <div><strong>Payment:</strong> ${pay}</div>
+            <div><strong>Total:</strong> ₹${total}</div>
+            <div class="order-actions">
+              <button class="confirm-btn" onclick="confirmOrder()">✅ Confirm & Pay</button>
+              <button class="cancel-btn" onclick="closeOrderBox()">Cancel</button>
+            </div>
+          </div>`;
+      } catch (err) {
+        wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Connection Error</div><div>Backend offline.</div></div>`;
+        previewBtn.disabled = false;
+      }
+    }
+
+    async function finalizeOrderPlacement(paymentNote = "") {
+      const wrap = document.getElementById("orderStatusWrap");
+      wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⏳ Placing your order...</div></div>`;
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+          body: JSON.stringify({ message: `Yes, confirm and place the order now.${paymentNote}` })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Order Failed</div><div>${data.detail || "Please try again"}</div></div>`;
+          return;
+        }
+        const oid = data.placed_order_id || "CONFIRMED";
+        wrap.innerHTML = `
+          <div class="order-box success">
+            <div class="order-box-title">🎉 Order Placed! (#${oid})</div>
+            <div id="liveStepper">${renderStepper("PLACED")}</div>
+            <div id="liveTrackText">🛵 Waiting for restaurant to accept...</div>
+          </div>`;
+        if (activeGroupCode) leaveGroupMode();
+        else fetchCart();
+        if (data.placed_order_id) startOrderTrackingStream(data.placed_order_id);
+      } catch (err) {
+        wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Connection Error</div><div>Backend offline.</div></div>`;
+      }
+    }
+
+    async function confirmOrder() {
+      const payMode = document.getElementById("paymentMode").value;
+      if (payMode.includes("COD")) {
+        return finalizeOrderPlacement(" (Payment: Cash on Delivery)");
+      }
+
+      const wrap = document.getElementById("orderStatusWrap");
+      const total = activeGroupCode ? (lastGroupData?.total || 0) : (lastCartData.total ?? lastCartData.total_amount ?? lastCartData.subtotal ?? 0);
+      wrap.innerHTML = `<div class="order-box"><div class="order-box-title">💳 Opening Razorpay Checkout...</div></div>`;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/payment/create-order`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+          body: JSON.stringify({ amount_inr: total || 100 })
+        });
+        const rzp = await res.json();
+
+        if (!res.ok || !rzp.configured || typeof Razorpay === "undefined") {
+          return finalizeOrderPlacement();
+        }
+
+        const options = {
+          key: rzp.key_id,
+          amount: rzp.amount,
+          currency: rzp.currency,
+          name: "Twiggy Genie",
+          description: "Food Order Payment (Test Mode)",
+          order_id: rzp.order_id,
+          prefill: { name: userLabel || "Customer" },
+          theme: { color: "#ea580c" },
+          handler: async function (response) {
+            const vRes = await fetch(`${API_BASE}/api/agent/payment/verify`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+              body: JSON.stringify(response)
+            });
+            if (!vRes.ok) {
+              wrap.innerHTML = `<div class="order-box"><div class="order-box-title">⚠️ Payment Verification Failed</div></div>`;
+              return;
+            }
+            finalizeOrderPlacement(` (Razorpay Paid: ${response.razorpay_payment_id})`);
+          },
+          modal: {
+            ondismiss: function () {
+              wrap.innerHTML = `<div class="order-box"><div class="order-box-title">Payment Cancelled</div><div>You can retry or switch to COD.</div></div>`;
+              document.getElementById("previewBtn").disabled = false;
+            }
+          }
+        };
+        new Razorpay(options).open();
+      } catch (err) {
+        finalizeOrderPlacement();
+      }
+    }
+
+    function closeOrderBox() {
+      const wrap = document.getElementById("orderStatusWrap");
+      wrap.classList.add("hidden");
+      wrap.innerHTML = "";
+      document.getElementById("previewBtn").disabled = false;
+    }
+
+    function startOrderTrackingStream(orderId) {
+      const es = new EventSource(`${API_BASE}/api/agent/orders/${orderId}/stream`);
+      es.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const trackEl = document.getElementById("liveTrackText");
+          const stepEl = document.getElementById("liveStepper");
+          if (stepEl) stepEl.innerHTML = renderStepper(data.status);
+          if (trackEl) trackEl.textContent = `🛵 ${data.status}: ${data.message}`;
+          if (data.status === "DELIVERED") es.close();
+        } catch (e) {}
+      };
+      es.onerror = () => es.close();
+    }
+
+    async function handleAuth() {
+      const errEl = document.getElementById("authError");
+      errEl.textContent = "";
+      const name = document.getElementById("authName").value.trim() || "User";
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPass").value.trim();
+
+      if (!email || !password) {
+        errEl.textContent = "Please enter email and password.";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email, password, name,
+            city: document.getElementById("citySelect").value || "Bengaluru",
+            diet: "veg", allergens: [], budget: 1000
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.detail || "Auth failed";
+          return;
+        }
+        bearerToken = data.bearer_token || data.token;
+        userLabel = name;
+        localStorage.setItem("twiggy_token", bearerToken);
+        localStorage.setItem("twiggy_user_label", userLabel);
+        checkAuthUI();
+      } catch (err) {
+        errEl.textContent = "Backend offline (localhost:8000)";
+      }
+    }
+
+    async function quickDemoLogin() {
+      document.getElementById("authEmail").value = "himanshu@twiggy.demo";
+      document.getElementById("authPass").value = "demo-password";
+      await handleAuth();
+    }
+
+    function logout() {
+      localStorage.removeItem("twiggy_token");
+      localStorage.removeItem("twiggy_user_label");
+      bearerToken = "";
+      userLabel = "";
+      if (activeGroupCode) leaveGroupMode();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("group");
+      window.history.replaceState({}, "", url.toString());
+      checkAuthUI();
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById("voiceToggle");
+      btn.textContent = voiceEnabled ? "🔊 Voice ON" : "🔇 Voice OFF";
+      btn.classList.toggle("active", voiceEnabled);
+      if (!voiceEnabled) window.speechSynthesis.cancel();
+    }
+
+    function speakText(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/[*_#`]/g, "").slice(0, 400);
+      const utter = new SpeechSynthesisUtterance(clean);
+      const isHindi = /[\u0900-\u097F]/.test(clean);
+      utter.lang = isHindi ? "hi-IN" : "en-IN";
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.interimResults = false;
+      recognition.onstart = () => {
+        document.getElementById("micBtn").classList.add("listening");
+        document.getElementById("msgInput").placeholder = "Listening... boliyega!";
+      };
+      recognition.onresult = (event) => {
+        document.getElementById("msgInput").value = event.results[0][0].transcript;
+        sendMessage();
+      };
+      recognition.onerror = (event) => {
+        document.getElementById("msgInput").placeholder = "Mic error: " + event.error;
+      };
+      recognition.onend = () => {
+        document.getElementById("micBtn").classList.remove("listening");
+        document.getElementById("msgInput").placeholder = "Speak or type in English / Hinglish / हिन्दी...";
+      };
+    }
+
+    function startListening() {
+      if (!recognition) {
+        alert("Browser Speech Recognition support nahi karta. Chrome ya Edge use karein.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      recognition.lang = document.getElementById("langSelect").value;
+      recognition.start();
+    }
+
+    function sendQuick(text) {
+      document.getElementById("msgInput").value = text;
+      sendMessage();
+    }
+
+    function addMsg(text, role) {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("msgInput");
+      const btn = document.getElementById("sendBtn");
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMsg(text, "user");
+      input.value = "";
+      btn.disabled = true;
+      const loading = addMsg("Thinking...", "bot");
+
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearerToken}` },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        const reply = res.ok ? data.reply : `Error: ${data.detail || "Something went wrong"}`;
+        if (res.ok) {
+          renderBotContent(loading, reply, data.tools_used || []);
+          speakText(reply);
+          refreshActiveCart();
+          if (data.placed_order_id) {
+            const panel = document.getElementById("cartPanel");
+            panel.classList.remove("minimized");
+            const wrap = document.getElementById("orderStatusWrap");
+            wrap.classList.remove("hidden");
+            wrap.innerHTML = `
+              <div class="order-box success">
+                <div class="order-box-title">🎉 Order Placed! (#${data.placed_order_id})</div>
+                <div id="liveStepper">${renderStepper("PLACED")}</div>
+                <div id="liveTrackText">🛵 Waiting for restaurant to accept...</div>
+              </div>`;
+            startOrderTrackingStream(data.placed_order_id);
+          }
+        } else {
+          loading.textContent = reply;
+        }
+      } catch (err) {
+        loading.textContent = "Server se connect nahi ho paya. Check karo uvicorn chal raha hai ya nahi.";
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    }
+
+    document.getElementById("msgInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    checkAuthUI();
+  </script>
+</body>
+</html>
