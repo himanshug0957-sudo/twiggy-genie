@@ -405,8 +405,8 @@
   </div>
 
   <script>
-    // Change this to your live Render backend URL when deploying to Vercel
-    const API_BASE = "http://localhost:8000";
+    // Live Render backend URL
+    const API_BASE = "https://twiggy-genie-api-dugh.onrender.com";
     let bearerToken = localStorage.getItem("twiggy_token") || "";
     let userLabel = localStorage.getItem("twiggy_user_label") || "";
     let voiceEnabled = true;
@@ -1118,7 +1118,7 @@
         localStorage.setItem("twiggy_user_label", userLabel);
         checkAuthUI();
       } catch (err) {
-        errEl.textContent = "Backend offline (localhost:8000)";
+        errEl.textContent = "Backend se connect nahi ho paya. Please try again.";
       }
     }
 
@@ -1246,7 +1246,7 @@
           loading.textContent = reply;
         }
       } catch (err) {
-        loading.textContent = "Server se connect nahi ho paya. Check karo uvicorn chal raha hai ya nahi.";
+        loading.textContent = "Server se connect nahi ho paya. Please try again in a moment.";
       } finally {
         btn.disabled = false;
         input.focus();
