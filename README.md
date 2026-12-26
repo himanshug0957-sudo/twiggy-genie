@@ -4,10 +4,9 @@ Twiggy Genie is an end-to-end AI food ordering platform built. It exposes a mult
 
 ---
 
-## Live Links
-- **Genie Web App:** (Update after Vercel deploy)
-- **Commerce API & MCP Endpoint:** (Update after Render deploy — `/mcp`)
-- **API Docs:** (Update after Render deploy — `/docs`)
+- Genie Web App: https://twiggy-genie-frontend-five.vercel.app/
+- Commerce API & MCP Endpoint: https://twiggy-genie-api-dugh.onrender.com/mcp
+- API Docs: https://twiggy-genie-api-dugh.onrender.com/docs
 
 ---
 
